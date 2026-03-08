@@ -1,7 +1,9 @@
 import json
-import torch
+
 import numpy as np
+import torch
 from torch.utils.data import Dataset, Sampler
+
 
 class TokenBudgetBatchSampler(Sampler):
     """
@@ -166,7 +168,7 @@ def process_nemo_manifest_row(row, processor):
     # For now, let's assume the dataset yields the tensors directly or we do it here.
     
     # Tokenize full text
-    # The processor will replace <|audio|> with Audio X: <bos>...<eos>
+    # The processor will replace <audio> with Audio X: <bos>...<eos>
     inputs = processor(text=full_text, audio=None) # audio would be passed here
     
     # Create SFT labels: clone input_ids, mask prompt

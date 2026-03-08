@@ -12,7 +12,7 @@ class AudioGemmaProcessor(ProcessorMixin):
 
     def __init__(self, feature_extractor, tokenizer, chat_template=None):
         super().__init__(feature_extractor, tokenizer)
-        self.audio_token = "<|audio|>"
+        self.audio_token = "<audio>"
         self.audio_bos = "<audio_bos>"
         self.audio_eos = "<audio_eos>"
 
@@ -28,7 +28,7 @@ class AudioGemmaProcessor(ProcessorMixin):
                     "{% for content in message['content'] %}"
                         "{% if 'audio' in content or 'audio_url' in content or content['type'] == 'audio' %}"
                             "{% set audio_count.value = audio_count.value + 1 %}"
-                            "{{ '\\n<|audio|>\\n' }}"
+                            "{{ '\\n<audio>\\n' }}"
                         "{% elif content['type'] == 'text' %}"
                             "{{ content['text'] }}"
                         "{% endif %}"
@@ -71,10 +71,10 @@ class AudioGemmaProcessor(ProcessorMixin):
                 def process_text(t):
                     for i in range(num_audios):
                         audio_prefix = f"Audio {i+1}: "
-                        # The chat template already injects newlines around `<|audio|>`
+                        # The chat template already injects newlines around `<audio>`
                         # We just need to replace the tag with the formatted sequence.
                         replacement = f"{audio_prefix}{self.audio_bos}" + (self.audio_token * num_audio_tokens) + f"{self.audio_eos}"
-                        # Replace the first occurrence of <|audio|> with the formatted string
+                        # Replace the first occurrence of <audio> with the formatted string
                         t = t.replace(self.audio_token, replacement, 1)
                     return t                    
                 if isinstance(text, str):

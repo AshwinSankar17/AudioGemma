@@ -29,7 +29,7 @@ graph TD
     L --> O[Text Output]
 ```
 
-*   **Audio Boundaries**: Audio is dynamically enclosed in learned boundaries `Audio X: <audio_bos><|audio|>*N<audio_eos>`. We reuse unused LLM tokens (e.g., `<reserved_0>`) for these special tokens to avoid expanding the embedding matrix, saving VRAM.
+*   **Audio Boundaries**: Audio is dynamically enclosed in learned boundaries `Audio X: <audio_bos><audio>*N<audio_eos>`. We reuse unused LLM tokens (e.g., `<reserved_0>`) for these special tokens to avoid expanding the embedding matrix, saving VRAM.
 *   **Compression**: Whisper natively downsamples by 2x. Our Modality Adapter's `Conv1D` downsamples by an additional configured factor (e.g., 4x), resulting in a compact audio token footprint (8x total downsampling from raw mel frames).
 
 ---
@@ -61,12 +61,25 @@ graph TD
 ## 🚀 Step 1: Data & Model Preparation
 
 ### 1. Model Initialization
-First, we must construct the combined `AudioGemma` model. This script downloads the base checkpoints, remaps unused text tokens for our audio wrappers, and merges the weights.
+First, we must construct the combined `AudioGemma` model in three atomic steps. This safely modifies the underlying SentencePiece model to avoid expanding the embedding matrix, builds the custom processor, and finally composes the weights.
 
 ```bash
+# 1. Extend the Gemma SentencePiece Tokenizer natively
+python helpers/extend_tokenizer.py \
+    --llm_model_id google/gemma-3-1b-pt \
+    --output_dir checkpoints/audio-gemma-tokenizer
+
+# 2. Build the AudioGemmaProcessor
+python helpers/setup_processor.py \
+    --tokenizer_path checkpoints/audio-gemma-tokenizer \
+    --audio_model_id openai/whisper-large-v3 \
+    --output_dir checkpoints/audio-gemma-processor
+
+# 3. Compose the Model and Load Pretrained Weights
 python helpers/setup_model.py \
     --llm_model_id google/gemma-3-1b-pt \
     --audio_model_id openai/whisper-large-v3 \
+    --processor_path checkpoints/audio-gemma-processor \
     --output_dir checkpoints/audio-gemma-base
 ```
 
